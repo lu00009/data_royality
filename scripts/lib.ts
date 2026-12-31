@@ -1,8 +1,7 @@
-import { findPayment, getChain, type Payment } from "@dataroyalty/shared";
+import { dollars, findPayment, getChain, type Payment } from "@dataroyalty/shared";
 import {
   createPublicClient,
   createWalletClient,
-  formatUnits,
   http,
   publicActions,
   type Address,
@@ -34,12 +33,6 @@ export const publicClient = createPublicClient({ chain, transport });
 
 export const walletFor = (name: keyof typeof accounts) =>
   createWalletClient({ account: accounts[name], chain, transport }).extend(publicActions);
-
-/** Formats token units as dollars, with 2 to 6 decimals. */
-export function dollars(amount: bigint): string {
-  const [whole, fraction = ""] = formatUnits(amount, 6).split(".");
-  return `$${whole}.${fraction.padEnd(2, "0")}`;
-}
 
 /** Waits for a transaction and fails loudly if it reverted. */
 export async function confirm(hash: Hex) {

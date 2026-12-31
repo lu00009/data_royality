@@ -1,7 +1,8 @@
 // Runs one paid query end to end: quote -> refused without payment -> pay -> answer.
 // Usage: pnpm demo:query "your question"
+import { dollars } from "@dataroyalty/shared";
 import { approve, deployment, pay, requestAnswer, requestQuote } from "./client";
-import { dollars, printSplit } from "./lib";
+import { printSplit } from "./lib";
 
 const question = process.argv[2] ?? "Which soup recipe suits a patient with high blood pressure?";
 console.log(`Question: ${question}\n`);

@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --color-page: #eff3f1;
+  --color-ink: #10231c;
+  --color-muted: #4f625a;
+  --color-line: #cdd8d2;
+  /* One colour per party in the split. Always paired with an icon and a label. */
+  --color-provider: #2450c4;
+  --color-dataset: #0b7a4b;
+  --color-protocol: #9a5b00;
+  --color-danger: #a3271c;
+}
+
+:root {
+  color-scheme: light;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-provider);
+  outline-offset: 2px;
+}
+
+/* The payment starts as one solid bar, then pulls apart into each party's share. */
+@keyframes split-bar {
+  from {
+    gap: 0;
+  }
+}
+@keyframes split-part {
+  0%,
+  30% {
+    background-color: var(--color-ink);
+    border-radius: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-split-bar {
+    animation: split-bar 1.2s 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  }
+  .animate-split-part {
+    animation: split-part 1.5s ease-out backwards;
+  }
+  .animate-rise {
+    animation: rise 0.4s ease-out backwards;
+  }
+}

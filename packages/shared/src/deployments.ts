@@ -1,6 +1,6 @@
 import type { Address, Chain } from "viem";
 import { baseSepolia, foundry } from "viem/chains";
-import deployments from "./deployments.json";
+import deployments from "./deployments.json" with { type: "json" };
 
 /** Where the contracts live on one chain. Written by scripts/seed-demo.ts. */
 export type Deployment = {

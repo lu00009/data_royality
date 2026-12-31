@@ -84,6 +84,13 @@ test("the payer cannot change the price, the payer or the datasets", async () =>
   await attempt("DatasetIdsMismatch", {}, ids.slice(0, 1));
 });
 
+test("a quote lasts five minutes from now, even if the chain has been idle", async () => {
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+  const { quote } = await quoteFor(QUESTION);
+  const secondsLeft = Number(quote.expiry) - Date.now() / 1000;
+  assert.ok(secondsLeft > 298, `only ${secondsLeft} seconds left`);
+});
+
 test("a question that no dataset covers gets no quote", async () => {
   const { status, body } = await requestQuote("Who won the football match?", newClient());
   assert.equal(status, 422);

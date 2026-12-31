@@ -4,7 +4,7 @@ On-chain revenue split for AI queries that use licensed datasets. A developer pa
 in a stablecoin, and the contract splits that payment between the model provider, the owners of the
 datasets that were used, and the protocol.
 
-> **Status:** milestone 3 of 7 (contracts and gateway; no user interface yet). Testnet only, not audited.
+> **Status:** milestone 4 of 7 (contracts, gateway and the Ask page). Testnet only, not audited.
 
 ## Honest limits
 
@@ -53,8 +53,19 @@ cp web/.env.example web/.env.local
 pnpm chain                                # terminal 1: local Anvil chain
 pnpm seed                                 # terminal 2: deploy and add demo data
 pnpm dev                                  # terminal 2: app on http://localhost:3000
-pnpm demo:query "Give me a lentil recipe" # terminal 3: quote -> pay -> answer
+pnpm demo:query "Give me a lentil recipe" # terminal 3 (optional): the same flow without a browser
 ```
+
+### Try it with MetaMask
+
+1. Import the private key of account (5) from the `anvil` output into MetaMask. It already holds
+   test ETH and test USDC. These keys are public, so never send them real funds.
+2. Open http://localhost:3000/ask, connect, and accept the switch to the local network.
+3. Pick an example question, check the price, and pay. The first payment asks for two
+   confirmations: one to allow $1.00, one to pay it.
+
+If payments get stuck after you restart Anvil, MetaMask still remembers the old chain. Clear it in
+MetaMask under Settings > Advanced > Clear activity tab data.
 
 Run `pnpm seed` again whenever you restart Anvil, because Anvil forgets everything.
 
@@ -73,6 +84,7 @@ Run `pnpm seed` again whenever you restart Anvil, because Anvil forgets everythi
 | `GATEWAY_PRIVATE_KEY` | Yes | Signs quotes. Must match the provider's registered gateway signer. Server-side only. |
 | `NEXT_PUBLIC_CHAIN_ID` | No | `31337` (Anvil, default) or `84532` (Base Sepolia) |
 | `RPC_URL` | No | RPC endpoint for the gateway |
+| `NEXT_PUBLIC_RPC_URL` | No | RPC endpoint for the browser. Public, so never put a secret key in it. |
 | `ANTHROPIC_API_KEY` | No | Uses Claude Opus 5.6 to write answers. Otherwise, and if a call fails, the built-in mock model answers. |
 
 ### Tests
@@ -80,6 +92,7 @@ Run `pnpm seed` again whenever you restart Anvil, because Anvil forgets everythi
 ```sh
 pnpm test:contracts   # unit, fuzz and invariant tests
 pnpm test:gateway     # needs the chain and the app running
+pnpm test:e2e         # browser tests; needs Google Chrome, starts the chain and app if needed
 pnpm typecheck
 ```
 
@@ -118,5 +131,7 @@ withdrawals, move anyone's balance, or change past records.
 | The gateway only uses datasets that have a file in `gateway-data/` | It needs the text to answer. It also checks that the file's hash matches the on-chain record and that the dataset is active. A dataset registered by someone else earns nothing until a provider adds its content. |
 | A question that matches no dataset gets no quote | The contract requires at least one dataset per payment. |
 | The rate limit is kept in memory | It needs no extra service, but on serverless hosting each instance counts separately. |
+| The page approves exactly one payment at a time | An unlimited approval would save a click but put the whole balance at risk. |
+| Browser tests use a stand-in wallet | MetaMask itself cannot be automated reliably. The stand-in speaks the same protocol, and Anvil signs for its own test accounts. |
 | Ids start at 1 | Id 0 always means "not found". |
 | Solidity libraries are installed with pnpm | One install command and no git submodules. |

@@ -39,7 +39,6 @@ export const POST = postRoute(inputSchema, 20, async ({ question, payer }): Prom
       functionName: "getProvider",
       args: [BigInt(deployment.providerId)],
     }),
-    // The contract checks expiry against chain time, which can differ from this server's clock.
     client.getBlock(),
   ]);
 
@@ -51,6 +50,11 @@ export const POST = postRoute(inputSchema, 20, async ({ question, payer }): Prom
     throw new GatewayError(422, "no_matching_dataset", "No licensed dataset covers this question, so there is nothing to pay for. Try asking about cooking, health or contracts.");
   }
 
+  // The contract compares expiry with chain time. An idle local chain reports the time of its last
+  // block, which can be hours old, so use whichever clock is ahead.
+  const serverTime = BigInt(Math.floor(Date.now() / 1000));
+  const now = block.timestamp > serverTime ? block.timestamp : serverTime;
+
   const datasetIds = datasets.map((dataset) => dataset.id);
   const salt = toHex(randomBytes());
   const quote: Quote = {
@@ -60,7 +64,7 @@ export const POST = postRoute(inputSchema, 20, async ({ question, payer }): Prom
     datasetIdsHash: hashDatasetIds(datasetIds.map(BigInt)),
     queryHash: hashQuery(question, payer, salt),
     nonce: bytesToBigInt(randomBytes()), // random, so no counter has to be stored
-    expiry: block.timestamp + QUOTE_LIFETIME_SECONDS,
+    expiry: now + QUOTE_LIFETIME_SECONDS,
   };
   const signature = await signer.signTypedData({
     domain: quoteDomain(chainId, deployment.registry),
