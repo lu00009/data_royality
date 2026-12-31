@@ -2,10 +2,12 @@
 
 import { dollars, type AnswerResponse, type Payment, type QuoteResponse } from "@dataroyalty/shared";
 import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Hex } from "viem";
 import { useConfig, useReadContract } from "wagmi";
 import { Button } from "@/components/button";
+import { Card, Working } from "@/components/card";
 import { Icon } from "@/components/icon";
 import { Notice } from "@/components/notice";
 import { Split, type SplitPart } from "@/components/split";
@@ -101,9 +103,7 @@ export function AskFlow() {
   }
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-3xl font-bold tracking-tight">Ask, pay, see who gets paid</h1>
-
+    <>
       {unfinished && !settled && !busy && (
         <Notice kind="info">
           <p>You paid for “{unfinished.question}” but haven’t received the answer yet.</p>
@@ -181,25 +181,7 @@ export function AskFlow() {
           </Card>
         </div>
       )}
-    </div>
-  );
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="animate-rise rounded-xl border border-line bg-white p-4 sm:p-6">
-      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Working({ children }: { children: React.ReactNode }) {
-  return (
-    <p role="status" className="flex items-center gap-2 text-muted">
-      <Icon name="clock" className="motion-safe:animate-pulse" />
-      {children}
-    </p>
+    </>
   );
 }
 
@@ -422,7 +404,10 @@ function AnswerView({ answer }: { answer: AnswerResponse }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm text-muted">
+      <Link href="/explorer" className="mt-4 inline-block py-2 font-medium underline underline-offset-4">
+        See this payment in the explorer
+      </Link>
+      <p className="mt-2 text-sm text-muted">
         The model provider declares which datasets it used. The blockchain records that claim for anyone to check, but
         can’t prove it.
       </p>

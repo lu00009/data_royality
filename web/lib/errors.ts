@@ -24,6 +24,9 @@ const contractMessages: Record<string, string> = {
   DatasetInactive: "One of the datasets was just withdrawn by its owner. Get a new price to continue.",
   ProviderInactive: "This model is not taking questions right now.",
   EnforcedPause: "Payments are paused right now. Your money has not moved.",
+  AccessControlUnauthorizedAccount: "Only the admin account can do this. Switch accounts in MetaMask.",
+  NothingToWithdraw: "There is nothing to withdraw yet.",
+  NotOwner: "This belongs to another account. Switch accounts in MetaMask to change it.",
   ERC20InsufficientBalance: "You don't have enough test USDC. Use “Get test USDC”, then try again.",
   ERC20InsufficientAllowance: "The amount allowed in your wallet was too low. Try again and keep the suggested amount.",
 };

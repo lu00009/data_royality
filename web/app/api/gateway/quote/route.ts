@@ -31,7 +31,7 @@ export const POST = postRoute(inputSchema, 20, async ({ question, payer }): Prom
   const gateway = getGateway();
   const { chainId, client, deployment, signer } = gateway;
 
-  const [datasets, provider, block] = await Promise.all([
+  const [datasets, provider, paused, block] = await Promise.all([
     matchDatasets(gateway, question),
     client.readContract({
       address: deployment.registry,
@@ -39,9 +39,11 @@ export const POST = postRoute(inputSchema, 20, async ({ question, payer }): Prom
       functionName: "getProvider",
       args: [BigInt(deployment.providerId)],
     }),
+    client.readContract({ address: deployment.registry, abi: registryAbi, functionName: "paused" }),
     client.getBlock(),
   ]);
 
+  if (paused) throw new GatewayError(503, "paused", "Payments are paused right now. Please try again later.");
   if (!provider.active) throw new GatewayError(503, "provider_inactive", "This model is not taking questions right now.");
   if (!isAddressEqual(provider.gatewaySigner, signer.address)) {
     throw new Error(`GATEWAY_PRIVATE_KEY belongs to ${signer.address}, but the provider's signer is ${provider.gatewaySigner}`);

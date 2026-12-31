@@ -6,7 +6,7 @@ import { Icon, type IconName } from "./icon";
 
 export type SplitPart = { key: string; name: string; role: "provider" | "dataset" | "protocol"; amount: bigint };
 
-const roles: Record<SplitPart["role"], { label: string; icon: IconName; bar: string; text: string }> = {
+export const splitRoles: Record<SplitPart["role"], { label: string; icon: IconName; bar: string; text: string }> = {
   provider: { label: "Model provider", icon: "model", bar: "bg-provider", text: "text-provider" },
   dataset: { label: "Data contributor", icon: "data", bar: "bg-dataset", text: "text-dataset" },
   protocol: { label: "Protocol fee", icon: "protocol", bar: "bg-protocol", text: "text-protocol" },
@@ -36,28 +36,35 @@ function Amount({ value, animate }: { value: bigint; animate: boolean }) {
   return <span className="font-semibold tabular-nums">{dollars(useCountUp(value, animate))}</span>;
 }
 
+/** The payment as a bar, cut in proportion. Decorative: always list the amounts as text too. */
+export function SplitBar({ parts, animate = false, className = "" }: { parts: SplitPart[]; animate?: boolean; className?: string }) {
+  return (
+    <div aria-hidden className={`flex gap-1 ${animate ? "animate-split-bar" : ""} ${className}`}>
+      {parts
+        .filter((part) => part.amount > 0n)
+        .map((part) => (
+          <div
+            key={part.key}
+            style={{ flexGrow: Number(part.amount) }}
+            className={`min-w-2 basis-0 rounded-sm ${splitRoles[part.role].bar} ${animate ? "animate-split-part" : ""}`}
+          />
+        ))}
+    </div>
+  );
+}
+
 /** Shows how one payment divides. With `animate`, a solid bar pulls apart into the shares. */
 export function Split({ parts, animate = false }: { parts: SplitPart[]; animate?: boolean }) {
   return (
     <div>
-      <div aria-hidden className={`flex h-12 gap-1 ${animate ? "animate-split-bar" : ""}`}>
-        {parts
-          .filter((part) => part.amount > 0n)
-          .map((part) => (
-            <div
-              key={part.key}
-              style={{ flexGrow: Number(part.amount) }}
-              className={`min-w-2 basis-0 rounded-sm ${roles[part.role].bar} ${animate ? "animate-split-part" : ""}`}
-            />
-          ))}
-      </div>
+      <SplitBar parts={parts} animate={animate} className="h-12" />
       <ul className="mt-3 divide-y divide-line">
         {parts.map((part) => (
           <li key={part.key} className="flex items-center gap-3 py-2.5">
-            <Icon name={roles[part.role].icon} className={roles[part.role].text} />
+            <Icon name={splitRoles[part.role].icon} className={splitRoles[part.role].text} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{part.name}</span>
-              <span className="block text-sm text-muted">{roles[part.role].label}</span>
+              <span className="block text-sm text-muted">{splitRoles[part.role].label}</span>
             </span>
             <Amount value={part.amount} animate={animate} />
           </li>

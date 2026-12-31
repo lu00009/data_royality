@@ -89,6 +89,10 @@ contract DataRoyaltyRegistry is AccessControl, Pausable, EIP712, ReentrancyGuard
     uint256 public providerCount;
     /// @notice Number of queries paid across all providers.
     uint256 public queryCount;
+    /// @notice Block in which each paid query was recorded. Queries are numbered from 1 to
+    /// `queryCount`. Lets anyone fetch the exact events to audit without scanning the whole chain,
+    /// which public nodes do not allow.
+    mapping(uint256 queryNumber => uint256 blockNumber) public queryBlocks;
 
     /// @notice Earnings that an address can withdraw.
     mapping(address account => uint256 amount) public balances;
@@ -416,7 +420,7 @@ contract DataRoyaltyRegistry is AccessControl, Pausable, EIP712, ReentrancyGuard
         provider.totalEarned += providerAmount;
         provider.queryCount++;
         balances[treasury] += protocolAmount;
-        queryCount++;
+        queryBlocks[++queryCount] = block.number;
 
         emit QueryPaid(
             q.providerId,
