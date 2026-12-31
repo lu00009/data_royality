@@ -12,6 +12,11 @@ export default defineConfig({
     viewport: { width: 375, height: 812 }, // the smallest phone we support
     screenshot: "only-on-failure",
   },
+  projects: [
+    { name: "app", testIgnore: "admin.spec.ts" },
+    // Pausing payments affects everyone, so this runs alone, after the other tests.
+    { name: "admin", testMatch: "admin.spec.ts", dependencies: ["app"] },
+  ],
   webServer: [
     { command: "anvil --silent", port: 8545, reuseExistingServer: true },
     { command: "pnpm dev", url: "http://localhost:3000/ask", reuseExistingServer: true },

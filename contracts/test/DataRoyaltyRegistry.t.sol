@@ -163,6 +163,17 @@ contract DataRoyaltyRegistryTest is RegistryTestBase {
         assertEq(provider + perDataset * 3 + protocol, 1_000_001);
     }
 
+    function test_PayForQuery_RecordsTheBlockOfEachQuery() public {
+        vm.roll(100);
+        _pay(_ids(recipes), 1);
+        vm.roll(250);
+        _pay(_ids(clinic), 2);
+        assertEq(registry.queryCount(), 2);
+        assertEq(registry.queryBlocks(1), 100);
+        assertEq(registry.queryBlocks(2), 250);
+        assertEq(registry.queryBlocks(3), 0);
+    }
+
     function test_PayForQuery_AcceptsMaxDatasets() public {
         uint256[] memory ids = _manyDatasets(10);
         _pay(ids, 1);

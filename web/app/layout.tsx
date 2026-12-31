@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -18,7 +19,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <Providers>
           <Header />
-          <main className="mx-auto max-w-2xl px-4 pt-8 pb-20">{children}</main>
+          <main className="px-4 pt-8 pb-16">{children}</main>
+          <Footer />
         </Providers>
       </body>
     </html>

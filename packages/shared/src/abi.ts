@@ -612,6 +612,25 @@ export const registryAbi = [
   },
   {
     "type": "function",
+    "name": "queryBlocks",
+    "inputs": [
+      {
+        "name": "queryNumber",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "blockNumber",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "queryCount",
     "inputs": [],
     "outputs": [

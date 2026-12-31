@@ -15,13 +15,24 @@ const registry = { address: deployment.registry, abi: registryAbi } as const;
 const usdc = { address: deployment.mockUsdc, abi: mockUsdcAbi } as const;
 const GATEWAY_ACCOUNT = 6; // the seeded provider's quote signer
 
+/** Puts the protocol settings back to how the seed script left them. */
+export async function resetProtocol() {
+  const account = anvilAccount(0); // the admin
+  const client = createWalletClient({ account, chain: foundry, transport: http() }).extend(publicActions);
+  if (await client.readContract({ ...registry, functionName: "paused" })) {
+    await client.waitForTransactionReceipt({ hash: await client.writeContract({ ...registry, functionName: "unpause" }) });
+  }
+  const hash = await client.writeContract({ ...registry, functionName: "setProtocolFee", args: [500] });
+  await client.waitForTransactionReceipt({ hash });
+}
+
 export async function lastDatasetId(): Promise<bigint> {
   const client = createWalletClient({ chain: foundry, transport: http() }).extend(publicActions);
   return client.readContract({ ...registry, functionName: "datasetCount" });
 }
 
 /** Pays OpenModel for one question that used `datasetIds`, without going through the app. */
-export async function payFor(datasetIds: bigint[], payerIndex: number) {
+export async function payFor(datasetIds: bigint[], payerIndex: number): Promise<{ queryHash: `0x${string}` }> {
   const account = anvilAccount(payerIndex);
   const client = createWalletClient({ account, chain: foundry, transport: http() }).extend(publicActions);
   const wait = async (hash: `0x${string}`) => {
@@ -53,4 +64,5 @@ export async function payFor(datasetIds: bigint[], payerIndex: number) {
     message: quote,
   });
   await wait(await client.writeContract({ ...registry, functionName: "payForQuery", args: [quote, signature, datasetIds] }));
+  return { queryHash: random };
 }

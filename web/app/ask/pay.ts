@@ -23,11 +23,14 @@ export async function payQuote(config: Config, quoted: QuoteResponse, onStep: (s
     readContract(config, { ...usdc, functionName: "allowance", args: [account, registry.address] });
 
   onStep("check");
-  const [ether, balance, allowance] = await Promise.all([
+  const [ether, balance, paused, allowance] = await Promise.all([
     getBalance(config, { address: account, chainId: chain.id }),
     readContract(config, { ...usdc, functionName: "balanceOf", args: [account] }),
+    readContract(config, { ...registry, functionName: "paused" }),
     readAllowance(),
   ]);
+  // Checked here so that nobody approves an amount for a payment that would then fail.
+  if (paused) throw new FriendlyError("Payments are paused right now. Your money has not moved.");
   if (ether.value === 0n) throw new FriendlyError(NO_ETH_MESSAGE);
   if (balance < quote.price) {
     throw new FriendlyError("You don't have enough test USDC. Use “Get test USDC”, then try again.");

@@ -12,7 +12,7 @@ import { Notice } from "./notice";
 import { Saved } from "./saved";
 
 /** What this wallet can withdraw, next to what it has earned in total. */
-export function Earnings({ address, total, totalLabel }: { address: Address; total?: bigint; totalLabel: string }) {
+export function Earnings({ address, total, totalLabel }: { address: Address; total?: bigint; totalLabel?: string }) {
   const balance = useReadContract({ ...registry, functionName: "balances", args: [address], query: LIVE });
   const write = useRegistryWrite("withdraw");
   return (
@@ -24,12 +24,14 @@ export function Earnings({ address, total, totalLabel }: { address: Address; tot
             {balance.data === undefined ? "…" : dollars(balance.data)}
           </dd>
         </div>
-        <div>
-          <dt className="text-sm text-muted">{totalLabel}</dt>
-          <dd className="text-3xl font-bold tabular-nums" data-testid="total">
-            {total === undefined ? "…" : dollars(total)}
-          </dd>
-        </div>
+        {totalLabel && (
+          <div>
+            <dt className="text-sm text-muted">{totalLabel}</dt>
+            <dd className="text-3xl font-bold tabular-nums" data-testid="total">
+              {total === undefined ? "…" : dollars(total)}
+            </dd>
+          </div>
+        )}
       </dl>
       <Button className="mt-4" disabled={!balance.data || write.isPending} onClick={() => write.mutate([])}>
         {write.isPending ? "Withdrawing… check MetaMask" : "Withdraw to my wallet"}
