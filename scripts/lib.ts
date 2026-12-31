@@ -1,42 +1,68 @@
 import { dollars, findPayment, getChain, type Payment } from "@dataroyalty/shared";
 import {
   createPublicClient,
+  concat,
   createWalletClient,
   http,
+  keccak256,
   publicActions,
+  stringToHex,
+  toHex,
   type Address,
   type Hex,
   type Log,
 } from "viem";
-import { mnemonicToAccount } from "viem/accounts";
+import { mnemonicToAccount, nonceManager, privateKeyToAccount, type PrivateKeyAccount } from "viem/accounts";
 
 export const APP_URL = process.env.APP_URL ?? "http://localhost:3000";
 
-const chain = getChain(31337);
+/** 31337 (Anvil) unless CHAIN_ID says otherwise. */
+export const chain = getChain(Number(process.env.CHAIN_ID ?? 31337));
+export const isLocal = chain.id === 31337;
 const transport = http(process.env.RPC_URL);
 
-// Anvil's public test mnemonic. These accounts must never hold real funds.
-const account = (addressIndex: number) =>
-  mnemonicToAccount("test test test test test test test test test test test junk", { addressIndex });
+const roles = ["admin", "chef", "doctor", "lawyer", "provider", "developer", "gateway"] as const;
+export type Role = (typeof roles)[number];
 
-export const accounts = {
-  admin: account(0),
-  chef: account(1),
-  doctor: account(2),
-  lawyer: account(3),
-  provider: account(4),
-  developer: account(5),
-  gateway: account(6),
-};
+/**
+ * The key for each demo role. On Anvil these are its public test accounts 0 to 6. On a public
+ * testnet they are all derived from DEPLOYER_PRIVATE_KEY, so only that one has to be kept and
+ * funded. Hashing goes one way: a leaked role key does not reveal the deployer's key.
+ */
+function keyFor(role: Role): Hex {
+  if (isLocal) {
+    const { privateKey } = mnemonicToAccount("test test test test test test test test test test test junk", {
+      addressIndex: roles.indexOf(role),
+    }).getHdKey();
+    return toHex(privateKey!);
+  }
+  const deployerKey = process.env.DEPLOYER_PRIVATE_KEY;
+  if (!deployerKey || !/^0x[0-9a-fA-F]{64}$/.test(deployerKey)) {
+    throw new Error("DEPLOYER_PRIVATE_KEY is missing or malformed. Run `pnpm seed:base` to create one.");
+  }
+  if (role === "admin") return deployerKey as Hex;
+  return keccak256(concat([deployerKey as Hex, stringToHex(`dataroyalty demo ${role}`)]));
+}
+
+export const keys = Object.fromEntries(roles.map((role) => [role, keyFor(role)])) as Record<Role, Hex>;
+
+// The nonce manager counts transactions locally, because public nodes can lag behind each other.
+export const accounts = Object.fromEntries(
+  roles.map((role) => [role, privateKeyToAccount(keys[role], { nonceManager })]),
+) as Record<Role, PrivateKeyAccount>;
 
 export const publicClient = createPublicClient({ chain, transport });
 
-export const walletFor = (name: keyof typeof accounts) =>
-  createWalletClient({ account: accounts[name], chain, transport }).extend(publicActions);
+export const walletFor = (role: Role) =>
+  createWalletClient({ account: accounts[role], chain, transport }).extend(publicActions);
 
 /** Waits for a transaction and fails loudly if it reverted. */
 export async function confirm(hash: Hex) {
-  const receipt = await publicClient.waitForTransactionReceipt({ hash });
+  const receipt = await publicClient.waitForTransactionReceipt({
+    hash,
+    // Extra blocks give every public node time to catch up before the next step.
+    confirmations: isLocal ? 1 : 3,
+  });
   if (receipt.status !== "success") throw new Error(`Transaction ${hash} reverted`);
   return receipt;
 }

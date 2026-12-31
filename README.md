@@ -4,7 +4,7 @@ On-chain revenue split for AI queries that use licensed datasets. A developer pa
 in a stablecoin, and the contract splits that payment between the model provider, the owners of the
 datasets that were used, and the protocol.
 
-> **Status:** milestone 6 of 7 (everything works locally; public deployment is next). Testnet only, not audited.
+> **Status:** everything works locally; public deployment is in progress. Testnet only, not audited.
 
 ## Honest limits
 
@@ -30,6 +30,52 @@ For a $1.00 query with a 5% fee, a 40% contributor share and two datasets:
 
 Each share is rounded down and the protocol receives `price - everything else`, so the parts always
 add up to the payment exactly.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Web app"]
+    W["MetaMask"]
+  end
+  subgraph Server["Provider's server (off-chain)"]
+    G["Model gateway<br/>holds the signing key"]
+    D[("gateway-data<br/>dataset text")]
+    M["Mock model<br/>or Claude"]
+  end
+  subgraph Chain["Blockchain (Anvil or Base Sepolia)"]
+    R["DataRoyaltyRegistry"]
+    U["MockUSDC"]
+  end
+  UI -- "1. question" --> G
+  G -- "2. signed quote" --> UI
+  UI --> W
+  W -- "3. payForQuery" --> R
+  R -- "pulls the price" --> U
+  UI -- "4. proof of payment" --> G
+  G -- "checks QueryPaid" --> R
+  G -- "reads" --> D
+  G --> M
+  G -- "5. answer and sources" --> UI
+```
+
+| On-chain | Off-chain |
+|---|---|
+| Dataset fingerprints, licences, owners | Dataset contents |
+| Model prices and contributor shares | The model and its signing key |
+| Every payment, its dataset list and its split | Questions and answers (only a salted hash of the question is on-chain) |
+| Balances and withdrawals | Which datasets really influenced an answer |
+
+### Why a blockchain
+
+- **Contributors don't have to trust the provider's accounting.** The split happens in the same
+  transaction as the payment, under rules nobody can change afterwards.
+- **Everyone sees the same records.** A contributor can check every declared use of their data.
+- **Payouts need no permission.** Anyone can withdraw their earnings, even if the project shuts down.
+- **Anyone can join.** Registering data or a model needs no approval.
+
+What it does not add is proof that a declaration is true. See [Honest limits](#honest-limits).
 
 ## How a paid query works
 
@@ -102,7 +148,46 @@ pnpm typecheck
 
 After changing a contract, run `pnpm generate` to refresh the shared ABIs.
 
-## Deploy the contracts
+## Two-minute demo script
+
+Before you start: connect MetaMask, have test USDC ready, and open `/explorer` in a second tab.
+
+| Time | Show | Say |
+|---|---|---|
+| 0:00 | `/` | "AI learns from people's recipes, notes and contracts, and those people are never paid. DataRoyalty pays them on every question." |
+| 0:15 | `/ask`: pick the soup question, then **See the price** | "This question needs two datasets and costs one dollar. I can see where it goes before I pay: 57 cents to the model, 19 to each data owner, 5 to the protocol." |
+| 0:35 | **Pay $1.00**, confirm in MetaMask | "The model's gateway signed this quote. I can't change the price or drop a dataset." |
+| 0:55 | The split plays, then the answer | "One payment, split by the contract in one transaction. The answer is only released once the payment is on-chain." |
+| 1:15 | `/explorer` | "It's already public. The legal dataset wasn't used, so it earned nothing." |
+| 1:30 | `/contribute`, as the Home Recipes owner: **Withdraw** | "The recipe author sees what they earned and withdraws it. Nobody has to approve that." |
+| 1:45 | `/#honest-limits` | "We can't prove which data shaped an answer. We enforce payment for declared use, and make every declaration public so cheating can be caught." |
+
+## Deploy to Base Sepolia
+
+1. **Create and fund the deployer.** `pnpm seed:base` creates a throwaway wallet in `.env` and prints
+   its address. Send it a little Base Sepolia ETH from a faucet. 0.001 is plenty.
+2. **Deploy.** Run `pnpm seed:base` again. It deploys both contracts, adds the demo data, pays for a
+   sample query, and writes the addresses to `packages/shared/src/deployments.json`.
+3. **Publish the source code** with `pnpm verify:base`. It uses Sourcify, or BaseScan if `.env` has an
+   `ETHERSCAN_API_KEY`.
+4. **Commit and push** `deployments.json` and `demo-links.base-sepolia.md`. The app is built from them.
+5. **Host the app on Vercel.** Import the repository, set **Root Directory** to `web`, and add:
+
+   | Variable | Value |
+   |---|---|
+   | `NEXT_PUBLIC_CHAIN_ID` | `84532` |
+   | `GATEWAY_PRIVATE_KEY` | The one in `.env.base-sepolia.accounts`. Mark it as sensitive. |
+
+6. **Check it** with `APP_URL=https://your-app.vercel.app pnpm demo:query:base`, then on a phone in the
+   MetaMask app's browser.
+
+The public RPC endpoint is rate limited. If the live app feels slow, set `RPC_URL` and
+`NEXT_PUBLIC_RPC_URL` to an endpoint of your own.
+
+`.env` and `.env.base-sepolia.accounts` hold private keys. Git ignores both. Never use these wallets
+for real funds.
+
+## Deploy only the contracts
 
 Works on Anvil and Base Sepolia only; the script refuses any other chain because anyone can mint
 MockUSDC. Optional settings are listed in `contracts/.env.example`.

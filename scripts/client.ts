@@ -8,9 +8,9 @@ import {
   type QuoteResponse,
 } from "@dataroyalty/shared";
 import type { Hex } from "viem";
-import { APP_URL, confirm, walletFor } from "./lib";
+import { APP_URL, chain, confirm, walletFor } from "./lib";
 
-export const deployment = getDeployment(31337);
+export const deployment = getDeployment(chain.id);
 const usdc = { address: deployment.mockUsdc, abi: mockUsdcAbi } as const;
 const developer = walletFor("developer");
 

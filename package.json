@@ -2,12 +2,18 @@
   "name": "dataroyalty",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
   "packageManager": "pnpm@10.28.2",
   "scripts": {
     "chain": "anvil",
     "seed": "pnpm generate && tsx scripts/seed-demo.ts",
+    "seed:base": "tsx scripts/deployer-key.ts && pnpm generate && CHAIN_ID=84532 tsx --env-file=.env scripts/seed-demo.ts",
+    "verify:base": "CHAIN_ID=84532 tsx --env-file=.env scripts/verify.ts",
     "dev": "pnpm --filter web dev",
     "demo:query": "tsx scripts/demo-query.ts",
+    "demo:query:base": "CHAIN_ID=84532 tsx --env-file=.env scripts/demo-query.ts",
     "generate": "pnpm --filter contracts build && pnpm --filter @dataroyalty/shared generate",
     "test:contracts": "pnpm --filter contracts test",
     "test:gateway": "tsx --test scripts/gateway.test.ts",

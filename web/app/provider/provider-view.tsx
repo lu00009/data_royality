@@ -130,6 +130,10 @@ function RegisterModel() {
       />
       <div className="mt-4 empty:hidden">{write.error && <Notice kind="error">{friendlyError(write.error)}</Notice>}</div>
       {write.data && !write.isPending && <Saved txHash={write.data}>Saved permanently. Your model is registered.</Saved>}
+      <p className="mt-4 text-sm text-muted">
+        To take questions, your own server signs prices with the signing key. In this demo, the Ask page only uses
+        OpenModel.
+      </p>
     </Card>
   );
 }
