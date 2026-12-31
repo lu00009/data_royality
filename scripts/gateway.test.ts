@@ -1,10 +1,10 @@
 // Gateway tests against a running Anvil chain and app. See README.md.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { quoteFromJson, registryAbi, type QuoteResponse } from "@dataroyalty/shared";
+import { computeSplit, quoteFromJson, registryAbi, type QuoteResponse } from "@dataroyalty/shared";
 import { BaseError, ContractFunctionRevertedError, zeroHash } from "viem";
 import { approve, deployment, pay, post, requestAnswer, requestQuote } from "./client";
-import { accounts, confirm, walletFor } from "./lib";
+import { accounts, confirm, publicClient, walletFor } from "./lib";
 
 const QUESTION = "Which soup recipe suits a patient with high blood pressure?";
 const registry = { address: deployment.registry, abi: registryAbi } as const;
@@ -89,6 +89,25 @@ test("a quote lasts five minutes from now, even if the chain has been idle", asy
   const { quote } = await quoteFor(QUESTION);
   const secondsLeft = Number(quote.expiry) - Date.now() / 1000;
   assert.ok(secondsLeft > 298, `only ${secondsLeft} seconds left`);
+});
+
+test("the split preview in the browser matches the contract", async () => {
+  const cases: [bigint, number, number, number][] = [
+    [1_000_000n, 500, 4_000, 2],
+    [1_000_001n, 500, 4_000, 3],
+    [1n, 500, 9_000, 10],
+    [123_456_789n, 333, 1_234, 7],
+    [999_999n, 0, 1_000, 1],
+  ];
+  for (const [price, fee, share, count] of cases) {
+    const onChain = await publicClient.readContract({
+      ...registry,
+      functionName: "computeSplit",
+      args: [price, BigInt(fee), BigInt(share), BigInt(count)],
+    });
+    const local = computeSplit(price, fee, share, count);
+    assert.deepEqual([local.providerAmount, local.perDataset, local.protocolAmount], [...onChain]);
+  }
 });
 
 test("a question that no dataset covers gets no quote", async () => {

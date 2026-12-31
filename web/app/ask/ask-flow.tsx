@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Hex } from "viem";
 import { useConfig, useReadContract } from "wagmi";
 import { Button } from "@/components/button";
+import { Card, Working } from "@/components/card";
 import { Icon } from "@/components/icon";
 import { Notice } from "@/components/notice";
 import { Split, type SplitPart } from "@/components/split";
@@ -182,24 +183,6 @@ export function AskFlow() {
         </div>
       )}
     </div>
-  );
-}
-
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="animate-rise rounded-xl border border-line bg-white p-4 sm:p-6">
-      <h2 className="mb-3 text-xl font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Working({ children }: { children: React.ReactNode }) {
-  return (
-    <p role="status" className="flex items-center gap-2 text-muted">
-      <Icon name="clock" className="motion-safe:animate-pulse" />
-      {children}
-    </p>
   );
 }
 

@@ -4,7 +4,7 @@ On-chain revenue split for AI queries that use licensed datasets. A developer pa
 in a stablecoin, and the contract splits that payment between the model provider, the owners of the
 datasets that were used, and the protocol.
 
-> **Status:** milestone 4 of 7 (contracts, gateway and the Ask page). Testnet only, not audited.
+> **Status:** milestone 5 of 7 (contracts, gateway, and the Ask, Contribute and Provide pages). Testnet only, not audited.
 
 ## Honest limits
 
@@ -63,6 +63,10 @@ pnpm demo:query "Give me a lentil recipe" # terminal 3 (optional): the same flow
 2. Open http://localhost:3000/ask, connect, and accept the switch to the local network.
 3. Pick an example question, check the price, and pay. The first payment asks for two
    confirmations: one to allow $1.00, one to pay it.
+
+To see earnings from the other side, import account (1), the Home Recipes owner, and open
+`/contribute`, or account (4), the OpenModel owner, and open `/provider`. Both can withdraw to their
+wallet.
 
 If payments get stuck after you restart Anvil, MetaMask still remembers the old chain. Clear it in
 MetaMask under Settings > Advanced > Clear activity tab data.
@@ -133,5 +137,8 @@ withdrawals, move anyone's balance, or change past records.
 | The rate limit is kept in memory | It needs no extra service, but on serverless hosting each instance counts separately. |
 | The page approves exactly one payment at a time | An unlimited approval would save a click but put the whole balance at risk. |
 | Browser tests use a stand-in wallet | MetaMask itself cannot be automated reliably. The stand-in speaks the same protocol, and Anvil signs for its own test accounts. |
+| Withdrawing pays out everything a wallet earned, in any role | The contract keeps one balance per address, so a wallet that owns both a dataset and a model withdraws once. |
+| The dashboards read every record and filter by owner in the browser | No indexer is needed. It suits hundreds of records, not many thousands. |
+| Dataset files are at most 20 MB in the browser | Hashing a larger file would freeze a phone. The contract itself has no such limit. |
 | Ids start at 1 | Id 0 always means "not found". |
 | Solidity libraries are installed with pnpm | One install command and no git submodules. |
