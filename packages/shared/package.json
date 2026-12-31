@@ -1,0 +1,12 @@
+{
+  "name": "@dataroyalty/shared",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "node scripts/generate-abi.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.58.18"
+  }
+}

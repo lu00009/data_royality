@@ -1,0 +1,12 @@
+{
+  "name": "Home Recipes",
+  "category": "cooking",
+  "license": "CC-BY-4.0",
+  "keywords": ["recipe", "cook", "cooking", "bake", "meal", "dinner", "lunch", "breakfast", "ingredient", "kitchen", "soup", "garlic", "salt", "chicken", "food", "dish"],
+  "snippets": [
+    "Low-salt chicken soup: simmer chicken thighs with carrot, celery, garlic and bay leaf for 45 minutes. Finish with lemon juice, which lets you leave out most of the salt.",
+    "Weeknight lentil stew: soften an onion with garlic and cumin, add red lentils and tinned tomatoes, and cook for 25 minutes until thick.",
+    "Overnight oats: mix equal parts oats and milk with a spoon of yogurt, then chill for at least 6 hours. Top with fruit at breakfast.",
+    "Roast vegetable dinner: toss squash, peppers and red onion in olive oil and bake at 200 C for 35 minutes, turning once."
+  ]
+}

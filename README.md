@@ -4,7 +4,7 @@ On-chain revenue split for AI queries that use licensed datasets. A developer pa
 in a stablecoin, and the contract splits that payment between the model provider, the owners of the
 datasets that were used, and the protocol.
 
-> **Status:** milestone 2 of 7 (contracts complete and hardened). Testnet only, not audited.
+> **Status:** milestone 3 of 7 (contracts and gateway; no user interface yet). Testnet only, not audited.
 
 ## Honest limits
 
@@ -31,19 +31,64 @@ For a $1.00 query with a 5% fee, a 40% contributor share and two datasets:
 Each share is rounded down and the protocol receives `price - everything else`, so the parts always
 add up to the payment exactly.
 
+## How a paid query works
+
+1. **Quote.** `POST /api/gateway/quote` with `{ question, payer }`. The gateway matches the question
+   to datasets, then signs the price, the payer and the dataset list. It does not return an answer.
+2. **Pay.** The payer sends the signed quote to `payForQuery`. Changing the price, payer or datasets
+   makes the contract reject it. Quotes last five minutes and work once.
+3. **Answer.** `POST /api/gateway/answer` with `{ queryHash, txHash, question, salt }`. The gateway
+   answers only if it finds the `QueryPaid` event for that exact question on-chain.
+
+Only a salted hash of the question goes on-chain, never the question itself.
+
 ## Setup
 
-Requires [Foundry](https://getfoundry.sh), Node 20+ and pnpm.
+Requires [Foundry](https://getfoundry.sh), Node 20.11+ and pnpm.
 
 ```sh
-pnpm install          # also installs the Solidity libraries
-pnpm test:contracts
+pnpm install                              # also installs the Solidity libraries
+cp web/.env.example web/.env.local
+
+pnpm chain                                # terminal 1: local Anvil chain
+pnpm seed                                 # terminal 2: deploy and add demo data
+pnpm dev                                  # terminal 2: app on http://localhost:3000
+pnpm demo:query "Give me a lentil recipe" # terminal 3: quote -> pay -> answer
 ```
+
+Run `pnpm seed` again whenever you restart Anvil, because Anvil forgets everything.
+
+| Folder | Contents |
+|---|---|
+| `contracts/` | Solidity contracts and their tests |
+| `packages/shared/` | ABIs, deployed addresses, quote signing format |
+| `web/` | Next.js app, including the gateway in `lib/gateway` and `app/api/gateway` |
+| `gateway-data/` | Dataset text that the gateway can use |
+| `scripts/` | Seed, demo query and gateway tests |
+
+### Settings (`web/.env.local`)
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `GATEWAY_PRIVATE_KEY` | Yes | Signs quotes. Must match the provider's registered gateway signer. Server-side only. |
+| `NEXT_PUBLIC_CHAIN_ID` | No | `31337` (Anvil, default) or `84532` (Base Sepolia) |
+| `RPC_URL` | No | RPC endpoint for the gateway |
+| `ANTHROPIC_API_KEY` | No | Uses Claude Opus 5.6 to write answers. Otherwise, and if a call fails, the built-in mock model answers. |
+
+### Tests
+
+```sh
+pnpm test:contracts   # unit, fuzz and invariant tests
+pnpm test:gateway     # needs the chain and the app running
+pnpm typecheck
+```
+
+After changing a contract, run `pnpm generate` to refresh the shared ABIs.
 
 ## Deploy the contracts
 
 Works on Anvil and Base Sepolia only; the script refuses any other chain because anyone can mint
-MockUSDC. Optional settings are listed in `.env.example`.
+MockUSDC. Optional settings are listed in `contracts/.env.example`.
 
 ```sh
 anvil   # in another terminal
@@ -69,5 +114,9 @@ withdrawals, move anyone's balance, or change past records.
 | Dataset content hashes do not have to be unique | Uniqueness would let someone block the real owner by registering their hash first. The contract does not verify who owns the data. |
 | The admin uses OpenZeppelin's `DEFAULT_ADMIN_ROLE` | There is only one role, so a second role name would add nothing. |
 | Tokens sent straight to the registry, outside `payForQuery`, stay there | Recovering them would need an admin function that can move funds. They never affect what anyone is owed. |
+| `/api/gateway/answer` also takes `question` and `salt` | The gateway has no database, so the caller sends the question back and the gateway checks it against the paid hash. `queryHash` and `txHash` are public; the salt stops others from collecting an answer they did not pay for. |
+| The gateway only uses datasets that have a file in `gateway-data/` | It needs the text to answer. It also checks that the file's hash matches the on-chain record and that the dataset is active. A dataset registered by someone else earns nothing until a provider adds its content. |
+| A question that matches no dataset gets no quote | The contract requires at least one dataset per payment. |
+| The rate limit is kept in memory | It needs no extra service, but on serverless hosting each instance counts separately. |
 | Ids start at 1 | Id 0 always means "not found". |
 | Solidity libraries are installed with pnpm | One install command and no git submodules. |

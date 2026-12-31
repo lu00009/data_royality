@@ -1,0 +1,12 @@
+{
+  "name": "Clinic Notes",
+  "category": "medical",
+  "license": "CC-BY-NC-4.0",
+  "keywords": ["medical", "patient", "doctor", "clinic", "health", "healthy", "blood", "pressure", "hypertension", "diabetes", "symptom", "treatment", "medicine", "medication", "diet", "headache"],
+  "snippets": [
+    "Synthetic note: patient with high blood pressure was advised to cut down on salt, read food labels and keep a weekly log of home readings.",
+    "Synthetic note: patient with type 2 diabetes was advised to choose high-fibre meals, spread carbohydrates across the day and walk after dinner.",
+    "Synthetic note: patient with tension headache was advised to drink water regularly, take screen breaks and return if symptoms changed.",
+    "Synthetic note: patient starting a new medication was asked to bring a full list of medicines and supplements to the next visit."
+  ]
+}

@@ -1,8 +1,23 @@
 {
   "name": "dataroyalty",
   "private": true,
+  "type": "module",
   "packageManager": "pnpm@10.28.2",
   "scripts": {
-    "test:contracts": "pnpm --filter contracts test"
+    "chain": "anvil",
+    "seed": "pnpm generate && tsx scripts/seed-demo.ts",
+    "dev": "pnpm --filter web dev",
+    "demo:query": "tsx scripts/demo-query.ts",
+    "generate": "pnpm --filter contracts build && pnpm --filter @dataroyalty/shared generate",
+    "test:contracts": "pnpm --filter contracts test",
+    "test:gateway": "tsx --test scripts/gateway.test.ts",
+    "typecheck": "tsc --noEmit && pnpm --filter web typecheck"
+  },
+  "devDependencies": {
+    "@dataroyalty/shared": "workspace:*",
+    "@types/node": "^22",
+    "tsx": "^4.23.18",
+    "typescript": "~5.9.0",
+    "viem": "^2.58.18"
   }
 }

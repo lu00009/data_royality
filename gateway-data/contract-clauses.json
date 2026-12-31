@@ -1,0 +1,12 @@
+{
+  "name": "Contract Clauses",
+  "category": "legal",
+  "license": "CC-BY-SA-4.0",
+  "keywords": ["legal", "contract", "clause", "agreement", "liability", "termination", "terminate", "confidentiality", "confidential", "nda", "law", "lawyer", "license", "indemnity", "tenant", "lease"],
+  "snippets": [
+    "Sample termination clause: either party may terminate this agreement by giving 30 days' written notice. Fees for work already delivered remain payable.",
+    "Sample confidentiality clause: each party keeps the other's confidential information secret for three years and uses it only to perform this agreement.",
+    "Sample liability clause: neither party's total liability exceeds the fees paid in the 12 months before the claim, except for fraud.",
+    "Sample catering agreement clause: the supplier states the ingredients and allergens of every dish in writing before each event."
+  ]
+}

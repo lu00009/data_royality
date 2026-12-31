@@ -1,0 +1,146 @@
+// Deploys the contracts to a local Anvil chain and fills them with demo data. See README.md.
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  hashDatasetIds,
+  hashQuery,
+  mockUsdcAbi,
+  quoteDomain,
+  quoteTypes,
+  registryAbi,
+  type Deployment,
+  type Quote,
+} from "@dataroyalty/shared";
+import { keccak256, parseEventLogs, toHex, type Abi, type Address, type Hex } from "viem";
+import { accounts, APP_URL, confirm, printSplit, publicClient, walletFor } from "./lib";
+
+const PRICE = 1_000_000n; // $1.00
+const CONTRIBUTOR_SHARE_BPS = 4_000; // 40%
+const PROTOCOL_FEE_BPS = 500; // 5%
+
+const root = new URL("../", import.meta.url);
+const deploymentsFile = new URL("packages/shared/src/deployments.json", root);
+
+const chainId = await publicClient.getChainId().catch(() => {
+  throw new Error("No chain is running. Start one with `pnpm chain` in another terminal.");
+});
+if (chainId !== 31337) throw new Error(`This script uses public test keys and only runs on Anvil, not on chain ${chainId}.`);
+
+async function deploy(name: string, args: unknown[] = []): Promise<{ address: Address; block: number }> {
+  const artifact = JSON.parse(readFileSync(new URL(`contracts/out/${name}.sol/${name}.json`, root), "utf8"));
+  const hash = await walletFor("admin").deployContract({
+    abi: artifact.abi as Abi,
+    bytecode: artifact.bytecode.object as Hex,
+    args,
+  });
+  const receipt = await confirm(hash);
+  if (!receipt.contractAddress) throw new Error(`${name} was not deployed`);
+  return { address: receipt.contractAddress, block: Number(receipt.blockNumber) };
+}
+
+console.log("Deploying contracts...");
+const usdc = await deploy("MockUSDC");
+const registry = await deploy("DataRoyaltyRegistry", [
+  usdc.address,
+  accounts.admin.address,
+  accounts.admin.address, // treasury
+  PROTOCOL_FEE_BPS,
+]);
+const registryCall = { address: registry.address, abi: registryAbi } as const;
+const usdcCall = { address: usdc.address, abi: mockUsdcAbi } as const;
+
+console.log("Registering datasets and the provider...");
+const datasets = [
+  { file: "home-recipes.json", owner: "chef" },
+  { file: "clinic-notes.json", owner: "doctor" },
+  { file: "contract-clauses.json", owner: "lawyer" },
+] as const;
+const datasetFiles: Record<string, number> = {};
+const names: Record<number, string> = {};
+for (const { file, owner } of datasets) {
+  const bytes = readFileSync(new URL(`gateway-data/${file}`, root));
+  const { name, category, license } = JSON.parse(bytes.toString("utf8"));
+  const receipt = await confirm(
+    await walletFor(owner).writeContract({
+      ...registryCall,
+      functionName: "registerDataset",
+      args: [name, category, keccak256(bytes), keccak256(toHex(license))],
+    }),
+  );
+  const [event] = parseEventLogs({ abi: registryAbi, eventName: "DatasetRegistered", logs: receipt.logs });
+  const id = Number(event!.args.datasetId);
+  datasetFiles[file] = id;
+  names[id] = name;
+}
+const providerReceipt = await confirm(
+  await walletFor("provider").writeContract({
+    ...registryCall,
+    functionName: "registerProvider",
+    args: ["OpenModel", accounts.gateway.address, PRICE, CONTRIBUTOR_SHARE_BPS],
+  }),
+);
+const [providerEvent] = parseEventLogs({ abi: registryAbi, eventName: "ProviderRegistered", logs: providerReceipt.logs });
+const providerId = providerEvent!.args.providerId;
+
+console.log("Paying for one sample query...");
+const developer = walletFor("developer");
+await confirm(await developer.writeContract({ ...usdcCall, functionName: "faucet" }));
+await confirm(await developer.writeContract({ ...usdcCall, functionName: "approve", args: [registry.address, PRICE] }));
+
+const datasetIds = [BigInt(datasetFiles["home-recipes.json"]!), BigInt(datasetFiles["clinic-notes.json"]!)];
+const quote: Quote = {
+  providerId,
+  payer: accounts.developer.address,
+  price: PRICE,
+  datasetIdsHash: hashDatasetIds(datasetIds),
+  queryHash: hashQuery("Which soup suits a patient with high blood pressure?", accounts.developer.address, keccak256("0x00")),
+  nonce: 1n,
+  expiry: (await publicClient.getBlock()).timestamp + 300n,
+};
+const signature = await accounts.gateway.signTypedData({
+  domain: quoteDomain(chainId, registry.address),
+  types: quoteTypes,
+  primaryType: "Quote",
+  message: quote,
+});
+const payment = await confirm(
+  await developer.writeContract({ ...registryCall, functionName: "payForQuery", args: [quote, signature, datasetIds] }),
+);
+printSplit(payment.logs, registry.address, quote.queryHash, names);
+
+// Written last, so a failed run never leaves the app pointing at a half-seeded deployment.
+const deployment: Deployment = {
+  mockUsdc: usdc.address,
+  registry: registry.address,
+  deployBlock: usdc.block,
+  providerId: Number(providerId),
+  datasetFiles,
+};
+const all = JSON.parse(readFileSync(deploymentsFile, "utf8"));
+writeFileSync(deploymentsFile, `${JSON.stringify({ ...all, [chainId]: deployment }, null, 2)}\n`);
+
+writeFileSync(
+  new URL("demo-links.md", root),
+  `# Demo links
+
+Generated by \`pnpm seed\` for a local Anvil chain.
+
+- App: ${APP_URL}
+- Network: Anvil, chain id ${chainId}, RPC ${publicClient.transport.url ?? "http://127.0.0.1:8545"}
+- MockUSDC: \`${usdc.address}\`
+- DataRoyaltyRegistry: \`${registry.address}\`
+- Sample payment: \`${payment.transactionHash}\`
+
+| Role | Address |
+|---|---|
+| Admin and treasury | \`${accounts.admin.address}\` |
+| Home Recipes owner | \`${accounts.chef.address}\` |
+| Clinic Notes owner | \`${accounts.doctor.address}\` |
+| Contract Clauses owner | \`${accounts.lawyer.address}\` |
+| OpenModel provider | \`${accounts.provider.address}\` |
+| Developer (holds test USDC) | \`${accounts.developer.address}\` |
+
+These are Anvil's public test accounts 0 to 5. Import their keys from the \`anvil\` output into
+MetaMask, and never send them real funds.
+`,
+);
+console.log(`\nReady. Start the app with \`pnpm dev\` and open ${APP_URL}`);
